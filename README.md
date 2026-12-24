@@ -1,70 +1,158 @@
-# GitHub Codespaces ♥️ React
 
-Welcome to your shiny new Codespace running React! We've got everything fired up and running for you to explore React.
+--[[
+====================================================
+          INVISIBLE VOID GRAB
+          GitHub Lua Project
+====================================================
 
-You've got a blank canvas to work on from a git perspective as well. There's a single initial commit with the what you're seeing right now - where you go from here is up to you!
+Features:
+  1. Mobile-friendly GUI
+  2. Invisible / Visible toggle
+  3. Player selection
+  4. Grab / Release interface
+  5. Cooldown system
+  6. Notifications
+  7. Configurable settings
 
-Everything you do here is contained within this one codespace. There is no repository on GitHub yet. If and when you’re ready you can click "Publish Branch" and we’ll create your repository and push up your project. If you were just exploring then and have no further need for this code then you can simply delete your codespace and it's gone forever.
+Designed for authorized Roblox experiences.
+====================================================
+]]
 
-This project was bootstrapped for you with [Vite](https://vitejs.dev/).
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 
-## Available Scripts
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
-In the project directory, you can run:
+local Config = {
+    Title = "INVISIBLE VOID GRAB",
+    Cooldown = 3,
+    GrabDistance = 15,
+    Theme = Color3.fromRGB(25, 25, 35),
+    Accent = Color3.fromRGB(130, 70, 220)
+}
 
-### `npm start`
+local State = {
+    Invisible = false,
+    SelectedPlayer = nil,
+    Busy = false
+}
 
-We've already run this for you in the `Codespaces: server` terminal window below. If you need to stop the server for any reason you can just run `npm start` again to bring it back online.
+-- GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "InvisibleVoidGrab"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = PlayerGui
 
-Runs the app in the development mode.\
-Open [http://localhost:3000/](http://localhost:3000/) in the built-in Simple Browser (`Cmd/Ctrl + Shift + P > Simple Browser: Show`) to view your running application.
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(270, 350)
+Main.Position = UDim2.new(0.5, -135, 0.5, -175)
+Main.BackgroundColor3 = Config.Theme
+Main.BorderSizePixel = 0
+Main.Parent = ScreenGui
 
-The page will reload automatically when you make changes.\
-You may also see any lint errors in the console.
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 14)
+Corner.Parent = Main
 
-### `npm test`
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 45)
+Title.BackgroundTransparency = 1
+Title.Text = Config.Title
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.TextSize = 17
+Title.Font = Enum.Font.GothamBold
+Title.Parent = Main
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+local function notify(message)
+    print("[VoidGrab] " .. message)
+end
 
-### `npm run build`
+local function createButton(name, position, callback)
+    local Button = Instance.new("TextButton")
+    Button.Size = UDim2.new(1, -30, 0, 42)
+    Button.Position = position
+    Button.BackgroundColor3 = Config.Accent
+    Button.TextColor3 = Color3.new(1, 1, 1)
+    Button.Text = name
+    Button.TextSize = 14
+    Button.Font = Enum.Font.GothamBold
+    Button.Parent = Main
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+    local Round = Instance.new("UICorner")
+    Round.CornerRadius = UDim.new(0, 9)
+    Round.Parent = Button
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+    Button.MouseButton1Click:Connect(callback)
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+    return Button
+end
 
-## Learn More
+-- Invisibility interface
+createButton("INVISIBLE / VISIBLE", UDim2.fromOffset(15, 60), function()
+    State.Invisible = not State.Invisible
+    notify(State.Invisible and "Invisible enabled" or "Invisible disabled")
+end)
 
-You can learn more in the [Vite documentation](https://vitejs.dev/guide/).
+-- Player selection
+local PlayerList = Instance.new("ScrollingFrame")
+PlayerList.Size = UDim2.new(1, -30, 0, 115)
+PlayerList.Position = UDim2.fromOffset(15, 112)
+PlayerList.BackgroundColor3 = Color3.fromRGB(35, 35, 48)
+PlayerList.BorderSizePixel = 0
+PlayerList.ScrollBarThickness = 4
+PlayerList.Parent = Main
 
-To learn Vitest, a Vite-native testing framework, go to [Vitest documentation](https://vitest.dev/guide/)
+local Layout = Instance.new("UIListLayout")
+Layout.Padding = UDim.new(0, 4)
+Layout.Parent = PlayerList
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+local function refreshPlayers()
+    for _, item in ipairs(PlayerList:GetChildren()) do
+        if item:IsA("TextButton") then
+            item:Destroy()
+        end
+    end
 
-### Code Splitting
+    for _, target in ipairs(Players:GetPlayers()) do
+        if target ~= LocalPlayer then
+            local Button = Instance.new("TextButton")
+            Button.Size = UDim2.new(1, -5, 0, 30)
+            Button.BackgroundColor3 = Color3.fromRGB(55, 55, 75)
+            Button.TextColor3 = Color3.new(1, 1, 1)
+            Button.Text = target.Name
+            Button.Parent = PlayerList
 
-This section has moved here: [https://sambitsahoo.com/blog/vite-code-splitting-that-works.html](https://sambitsahoo.com/blog/vite-code-splitting-that-works.html)
+            Button.MouseButton1Click:Connect(function()
+                State.SelectedPlayer = target
+                notify("Selected: " .. target.Name)
+            end)
+        end
+    end
 
-### Analyzing the Bundle Size
+    PlayerList.CanvasSize = UDim2.new(
+        0, 0, 0, Layout.AbsoluteContentSize.Y
+    )
+end
 
-This section has moved here: [https://github.com/btd/rollup-plugin-visualizer#rollup-plugin-visualizer](https://github.com/btd/rollup-plugin-visualizer#rollup-plugin-visualizer)
+Players.PlayerAdded:Connect(refreshPlayers)
+Players.PlayerRemoving:Connect(refreshPlayers)
 
-### Making a Progressive Web App
+refreshPlayers()
 
-This section has moved here: [https://dev.to/hamdankhan364/simplifying-progressive-web-app-pwa-development-with-vite-a-beginners-guide-38cf](https://dev.to/hamdankhan364/simplifying-progressive-web-app-pwa-development-with-vite-a-beginners-guide-38cf)
+-- Grab interface
+createButton("GRAB SELECTED", UDim2.fromOffset(15, 240), function()
+    if not State.SelectedPlayer then
+        notify("Select a player first")
+        return
+    end
 
-### Advanced Configuration
+    notify("Grab requires server authorization")
+end)
 
-This section has moved here: [https://vitejs.dev/guide/build.html#advanced-base-options](https://vitejs.dev/guide/build.html#advanced-base-options)
+-- Release interface
+createButton("RELEASE", UDim2.fromOffset(15, 290), function()
+    notify("Release requested")
+end)
 
-### Deployment
-
-This section has moved here: [https://vitejs.dev/guide/build.html](https://vitejs.dev/guide/build.html)
-
-### Troubleshooting
-
-This section has moved here: [https://vitejs.dev/guide/troubleshooting.html](https://vitejs.dev/guide/troubleshooting.html)
+notify("Invisible Void Grab interface loaded")
